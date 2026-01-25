@@ -1,78 +1,141 @@
-import React, { useState } from "react";
+import { useState, useRef } from "react";
+import { useNavigate } from "react-router";
+import Swal from "sweetalert2";
+import PostService from "../services/post.service";
+import Editor from "../components/Editor";
 
 const Create = () => {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [image, setImage] = useState("");
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // สำหรับตอนนี้แค่ log ข้อมูลออก console
-    console.log({ title, description, image });
-
-    // รีเซ็ตฟอร์ม
-    setTitle("");
-    setDescription("");
-    setImage("");
-
-    alert("โพสต์ถูกสร้างเรียบร้อยแล้ว!");
+  const [postDetail, setPostDetail] = useState({
+    title: "",
+    summary: "",
+    content: "",
+    file: null,
+  });
+  const [content, setContent] = useState("");
+  const editorRef = useRef(null);
+  const navigate = useNavigate();
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name === "file") {
+      setPostDetail({ ...postDetail, [name]: e.target.files[0] });
+    } else {
+      setPostDetail({ ...postDetail, [name]: value });
+    }
+  };
+  const handleContentChange = (value) => {
+    setContent(value);
+    setPostDetail({ ...postDetail, content: content });
   };
 
+  const handleSubmit = async () => {
+    try {
+      const data = new FormData();
+      data.set("title", postDetail.title);
+      data.set("summary", postDetail.summary);
+      data.set("content", postDetail.content);
+      data.set("file", postDetail.file);
+      const response = await PostService.createPost(data);
+      if (response.status === 200) {
+        Swal.fire({
+          title: "Create Post",
+          text: "Create post successfully",
+          icon: "success",
+        }).then(() => {
+          setPostDetail({
+            title: "",
+            summary: "",
+            content: "",
+            file: null,
+          });
+          navigate("/");
+        });
+      }
+    } catch (error) {
+      Swal.fire({
+        title: "Create Post",
+        text: error?.response?.data?.message || error.message,
+        icon: "error",
+      });
+    }
+  };
   return (
-    <div className="max-w-3xl mx-auto px-6 py-10">
-      <h1 className="text-3xl font-bold mb-6">สร้างโพสต์ใหม่</h1>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Title */}
-        <div>
-          <label className="label">
-            <span className="label-text font-semibold">หัวข้อโพสต์</span>
+    <div className="w-dvw min-w-full flex items-center justify-center p-4">
+      <div className="bg-white p-8 rounded-lg max-w-4xl w-full">
+        <h2 className="text-2xl font-bold mb-6 text-center text-gray-800">
+          Create New Post
+        </h2>
+        <div className="mb-4">
+          <label
+            htmlFor=""
+            className="block text-gray-700 text-sm font-bold mb-2"
+          >
+            Title
           </label>
           <input
             type="text"
-            placeholder="ใส่หัวข้อโพสต์ของคุณ"
-            className="input input-bordered w-full"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            name="title"
+            value={postDetail.title}
+            onChange={handleChange}
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:out-line-none focus:shadow-outline"
             required
           />
         </div>
-
-        {/* Description */}
-        <div>
-          <label className="label">
-            <span className="label-text font-semibold">เนื้อหา</span>
-          </label>
-          <textarea
-            placeholder="ใส่เนื้อหาโพสต์ของคุณ"
-            className="textarea textarea-bordered w-full h-32"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-          />
-        </div>
-
-        {/* Image URL */}
-        <div>
-          <label className="label">
-            <span className="label-text font-semibold">URL รูปภาพ</span>
+        <div className="mb-4">
+          <label
+            htmlFor=""
+            className="block text-gray-700 text-sm font-bold mb-2"
+          >
+            Summary
           </label>
           <input
             type="text"
-            placeholder="วาง URL รูปภาพของคุณ"
-            className="input input-bordered w-full"
-            value={image}
-            onChange={(e) => setImage(e.target.value)}
+            name="summary"
+            value={postDetail.summary}
+            onChange={handleChange}
+            className="shadow appearance-none border rounded input-lg  w-full py-2 px-3 text-gray-700 leading-tight focus:out-line-none focus:shadow-outline"
+            required
           />
         </div>
+        <div className="mb-4">
+          <label
+            htmlFor=""
+            className="block text-gray-700 text-sm font-bold mb-2"
+          >
+            Content
+          </label>
 
-        {/* Submit Button */}
-        <div className="text-right">
-          <button type="submit" className="btn btn-primary">
-            สร้างโพสต์
+          <div className="h-64">
+            <Editor
+              value={content}
+              onChange={handleContentChange}
+              ref={editorRef}
+            />
+          </div>
+        </div>
+        <div className="mb-4">
+          <label
+            htmlFor=""
+            className="block text-gray-700 text-sm font-bold mb-2"
+          >
+            Upload Image
+          </label>
+          <input
+            type="file"
+            name="file"
+            onChange={handleChange}
+            className="shadow appearance-none border rounded  w-full py-2 px-3 text-gray-700 leading-tight focus:out-line-none focus:shadow-outline"
+            required
+          />
+        </div>
+        <div className="flex item-center justify-between">
+          <button
+            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+            onClick={handleSubmit}
+          >
+            Create Post
           </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 };
